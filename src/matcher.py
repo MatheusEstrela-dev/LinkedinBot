@@ -1,9 +1,10 @@
 import re
 
+# Palavras inteiras no título (evita "Mindgruve" → mid, "Internacional" → intern).
 _SENIORITY_KEYWORDS = {
-    "junior": ["junior", "júnior", "jr", "entry", "estágio", "trainee", "intern"],
-    "pleno":  ["pleno", "mid", "middle", "ii", " 2 ", "ii "],
-    "senior": ["senior", "sênior", "sr", "lead", "staff", "principal", "architect", "especialista"],
+    "junior": ["junior", "júnior", "jr", "entry", "estágio", "estagiário", "trainee", "intern", "internship"],
+    "pleno":  ["pleno", "mid", "middle", "mid-level", "ii", "2"],
+    "senior": ["senior", "sênior", "sr", "lead", "staff", "principal", "architect", "especialista", "iii"],
 }
 
 _ADJACENT = {
@@ -24,6 +25,15 @@ def score(job: dict, profile: dict) -> tuple[int, dict]:
 
     total = skills_score + seniority_score + location_score + salary_score
 
+    # Vaga fora da stack (nenhuma core skill citada, com descrição lida): no máximo 40,
+    # para nível/local bons não empurrarem vagas de .NET/Java acima do corte.
+    core = {c.lower() for c in profile.get("core_skills", [])}
+    off_stack = bool(core) and bool(job.get("description")) and not any(
+        s.lower() in core for s in matched)
+    if off_stack:
+        total = min(total, 40)
+    breakdown["off_stack"] = off_stack
+
     breakdown["skills_score"]    = skills_score
     breakdown["seniority_score"] = seniority_score
     breakdown["location_score"]  = location_score
@@ -34,20 +44,46 @@ def score(job: dict, profile: dict) -> tuple[int, dict]:
     return total, breakdown
 
 
+# Termos que contam como a mesma skill (ecossistema). Chave = skill do perfil em minúsculas.
+_ALIASES = {
+    "php":        ["php", "laravel", "symfony", "codeigniter", "composer", "phpunit"],
+    "laravel":    ["laravel", "lumen", "livewire", "filament", "eloquent", "inertia"],
+    "javascript": ["javascript", "js", "typescript", "vue", "vue.js", "vuejs", "react", "node.js", "nodejs"],
+    "sql":        ["sql", "mysql", "mariadb"],
+    "postgresql": ["postgresql", "postgres"],
+    "rest api":   ["rest api", "restful", "api rest", "apis rest"],
+    "css":        ["css", "tailwind", "bootstrap", "sass"],
+    "linux":      ["linux", "ubuntu"],
+}
+
+
+def _mentions(term: str, text: str) -> bool:
+    return re.search(r"(?<![\w.])" + re.escape(term) + r"(?![\w])", text) is not None
+
+
 def _score_skills(job: dict, profile: dict) -> tuple[int, list, list]:
+    """Até 40 pts: 25 pela stack principal (core_skills) + 15 pelas demais skills."""
     description = (job.get("description") or "").lower()
     title       = (job.get("title") or "").lower()
     text        = description + " " + title
 
-    user_skills = [s.lower() for s in profile.get("skills", [])]
+    user_skills = profile.get("skills", [])
     if not user_skills:
         return 20, [], []
 
-    matched = [s for s in user_skills if re.search(r'\b' + re.escape(s) + r'\b', text)]
+    matched = [s for s in user_skills
+               if any(_mentions(t, text) for t in _ALIASES.get(s.lower(), [s.lower()]))]
     missing = [s for s in user_skills if s not in matched]
 
-    ratio = len(matched) / len(user_skills)
-    return round(ratio * 40), matched, missing
+    core = {c.lower() for c in profile.get("core_skills", [])}
+    core_hits  = [s for s in matched if s.lower() in core]
+    extra_hits = [s for s in matched if s.lower() not in core]
+
+    core_pts = 0 if not core_hits else 18 if len(core_hits) == 1 else 25
+    extra_pts = min(15, 3 * len(extra_hits))
+    if not description:  # sem descrição (LinkedIn limitou) — não dá pra saber: neutro
+        extra_pts = max(extra_pts, 7)
+    return core_pts + extra_pts, matched, missing
 
 
 def _score_seniority(job: dict, profile: dict) -> int:
@@ -66,8 +102,9 @@ def _score_seniority(job: dict, profile: dict) -> int:
 
 
 def _detect_seniority(title: str) -> str | None:
+    words = re.findall(r"[a-zà-ÿ0-9]+(?:-[a-z]+)?", title)
     for level, keywords in _SENIORITY_KEYWORDS.items():
-        if any(kw in title for kw in keywords):
+        if any(kw in words for kw in keywords):
             return level
     return None
 

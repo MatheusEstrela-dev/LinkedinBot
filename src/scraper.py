@@ -47,7 +47,7 @@ def fetch_jobs(profile: dict) -> list[dict]:
             "location":    data.place,
             "description": data.description,
             "link":        data.link,
-            "remote":      _is_remote(data.place, data.description),
+            "remote":      _is_remote(f"{data.title} {data.place}", data.description),
         })
         _add_compensation(results[-1])
 
@@ -119,7 +119,7 @@ def fetch_jobs(profile: dict) -> list[dict]:
         for role in profile.get("target_roles", []):
             for job in guest_scraper.search(role, locations[0], params):
                 _add_compensation(job)
-                job["remote"] = _is_remote(job["location"], job["description"])
+                job["remote"] = _is_remote(f"{job['title']} {job['location']}", job["description"])
                 results.append(job)
 
     seen_ids = {j["id"] for j in results}
@@ -145,7 +145,7 @@ def _fetch_company(company: str, seen_ids: set) -> list[dict]:
             continue
         seen_ids.add(job["id"])
         _add_compensation(job)
-        job["remote"] = _is_remote(job["location"], job["description"])
+        job["remote"] = _is_remote(f"{job['title']} {job['location']}", job["description"])
         found.append(job)
     logger.info("Busca dedicada '%s': %d vagas", company, len(found))
     return found
@@ -209,6 +209,7 @@ def _detect_language(text: str) -> str:
 
 
 def _is_remote(place: str, description: str) -> bool:
-    keywords = ("remote", "remoto", "home office", "anywhere", "teletrabajo", "télétravail")
+    keywords = ("remote", "remoto", "home office", "home-office", "anywhere",
+                "teletrabajo", "télétravail", "trabalho remoto")
     combined = (place + " " + description).lower()
     return any(kw in combined for kw in keywords)

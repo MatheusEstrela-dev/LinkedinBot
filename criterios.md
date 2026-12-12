@@ -40,8 +40,10 @@ main.py ──► scraper.py ──► busca vagas no LinkedIn
 
 ## 2. Quais vagas são buscadas
 
-Para cada item de `target_roles` (ex.: `"PYTHON"`, `"Desenvolvedor PHP Laravel"`,
-`"Full Stack Developer"`), o bot pesquisa no LinkedIn com estes filtros:
+Para cada item de `target_roles` (hoje `"PYTHON"`, `"Laravel"`, `"Desenvolvedor PHP"`
+e `"Full Stack Developer"`), o bot pesquisa no LinkedIn com estes filtros.
+Termos curtos trazem mais vagas: a antiga busca "Desenvolvedor PHP Laravel"
+exigia as três palavras e às vezes voltava vazia.
 
 | Filtro | Valor | De onde vem |
 |---|---|---|
@@ -81,7 +83,7 @@ O score é a soma de 4 critérios. Código: [`src/matcher.py`](src/matcher.py).
 
 | Critério | Máximo | Resumo |
 |---|---:|---|
-| Skills | **40** | % das suas skills que aparecem na vaga |
+| Skills | **40** | stack principal (PHP/Laravel/Python) + demais skills |
 | Senioridade | **30** | nível detectado no título bate com o seu |
 | Localização | **20** | remoto ou na sua cidade |
 | Salário | **10** | faixa da vaga cruza com a sua |
@@ -89,30 +91,45 @@ O score é a soma de 4 critérios. Código: [`src/matcher.py`](src/matcher.py).
 
 ### 3.1 Skills — até 40 pontos
 
-- Procura cada skill de `skills` no **título + descrição** da vaga (sem diferenciar maiúsculas).
-- A busca é por **palavra inteira**: `"Go"` casa com "Go", mas não com "Google".
-- Fórmula:
+Procura cada skill de `skills` no **título + descrição** (palavra inteira, sem
+diferenciar maiúsculas). As skills de `core_skills` (hoje **PHP, Laravel, Python**)
+são a sua stack principal e valem mais:
 
-  ```
-  pontos = arredondar( (skills encontradas ÷ total de skills do perfil) × 40 )
-  ```
+| Parte | Pontos |
+|---|---:|
+| Stack principal: 1 core skill citada | **18** |
+| Stack principal: 2 ou mais (ex.: PHP + Laravel) | **25** |
+| Demais skills: 3 pts cada | até **15** |
+| Vaga sem descrição (LinkedIn limitou) — demais skills | mínimo **7** (neutro) |
 
-- Hoje o perfil tem **18 skills**, então cada skill encontrada vale ≈ **2,2 pontos**.
-  Ex.: vaga cita 9 das 18 → 9/18 × 40 = **20 pontos**.
-- A mensagem do Telegram mostra ✅ as skills encontradas e ❌ as que faltaram.
+**Termos do ecossistema contam como a skill** (`_ALIASES` em `src/matcher.py`):
 
-> 💡 Quanto **mais** skills no perfil, **mais difícil** é pontuar alto aqui, porque
-> nenhuma vaga cita todas. Manter só as skills que importam aumenta os scores.
+| Skill | Também conta |
+|---|---|
+| PHP | Laravel, Symfony, CodeIgniter, Composer, PHPUnit |
+| Laravel | Lumen, Livewire, Filament, Eloquent, Inertia |
+| JavaScript | JS, TypeScript, Vue, Vue.js, React, Node.js |
+| SQL | MySQL, MariaDB |
+| PostgreSQL | Postgres |
+| REST API | RESTful, API REST |
+| CSS | Tailwind, Bootstrap, Sass |
+| Linux | Ubuntu |
+
+Ex.: "Laravel, Livewire, PostgreSQL, Docker, Git" → PHP + Laravel (25) + 3 demais (9) = **34**.
+
+> 🚫 **Fora da stack:** se a vaga tem descrição e **não cita nenhuma core skill**
+> (ex.: .NET, Java), o score total fica limitado a **40** — abaixo do corte —
+> mesmo que nível e local sejam ótimos.
 
 ### 3.2 Senioridade — até 30 pontos
 
-Olha **só o título** da vaga e procura estas palavras (nesta ordem; vale a primeira que achar):
+Olha **só o título** da vaga e procura estas **palavras inteiras** (nesta ordem; vale a primeira que achar):
 
 | Nível detectado | Palavras procuradas |
 |---|---|
-| junior | junior, júnior, jr, entry, estágio, trainee, intern |
-| pleno | pleno, mid, middle, ii, " 2 " |
-| senior | senior, sênior, sr, lead, staff, principal, architect, especialista |
+| junior | junior, júnior, jr, entry, estágio, estagiário, trainee, intern, internship |
+| pleno | pleno, mid, middle, mid-level, ii, 2 |
+| senior | senior, sênior, sr, lead, staff, principal, architect, especialista, iii |
 
 Pontuação (seu `seniority` = `pleno`):
 
@@ -123,8 +140,6 @@ Pontuação (seu `seniority` = `pleno`):
 | Título não indica nível | **15** (neutro) |
 | Nível distante (ex.: júnior quando você é sênior) | **0** |
 
-> ⚠️ A busca é por **trecho de texto**, não palavra inteira. Ex.: "**lead**er"
-> conta como sênior e "**mid**ia" conta como pleno. Raro, mas acontece.
 
 ### 3.3 Localização — até 20 pontos
 
@@ -135,8 +150,8 @@ Pontuação (seu `seniority` = `pleno`):
 | Local contém "remote"/"remoto" e `accept_remote` é `true` | **20** |
 | Nenhum dos casos | **0** |
 
-Uma vaga é marcada como **remota** se o local **ou a descrição** contiver
-`remote`, `remoto`, `home office` ou `anywhere`. Vagas internacionais são sempre remotas.
+Uma vaga é marcada como **remota** se o **título**, o local ou a descrição contiver
+`remote`, `remoto`, `trabalho remoto`, `home office` ou `anywhere`. Vagas internacionais são sempre remotas.
 
 ### 3.4 Salário — até 10 pontos
 
@@ -181,15 +196,15 @@ Valores em outra moeda são **convertidos para real** pela cotação do dia
 ### Exemplo de cálculo
 
 > **"Desenvolvedor Fullstack Pleno"** — remota, sem salário, descrição cita
-> PHP, Laravel, JavaScript, HTML, CSS, SQL, Git, Docker (8 das 18 skills)
+> PHP, Laravel, JavaScript, HTML, CSS, SQL, Git, Docker
 
 | Critério | Conta | Pontos |
 |---|---|---:|
-| Skills | 8/18 × 40 = 17,8 | 18 |
+| Skills | PHP + Laravel = 25; + 6 demais × 3 = 18 → limitado a 15 | 40 |
 | Senioridade | "pleno" no título = igual ao seu | 30 |
 | Localização | remota | 20 |
 | Salário | não informado | 5 |
-| **Total** | | **73 → enviada** ✅ |
+| **Total** | | **95 → enviada** ✅ |
 
 ### Faixas práticas
 
@@ -197,10 +212,11 @@ Valores em outra moeda são **convertidos para real** pela cotação do dia
 |---|---|
 | 70+ | Match forte (nível certo, remota/BH e várias skills em comum) |
 | 45–69 | Match razoável — **enviada** |
-| < 45 | Descartada (geralmente nível errado ou poucas skills) |
+| < 45 | Descartada (fora da stack, nível errado ou local fora) |
 
-> Um detalhe: uma vaga **sênior**, remota, sem salário, ganha 15 + 20 + 5 = 40
-> só de base. Bastam ~3 skills em comum (7 pts) para passar dos 45.
+> Uma vaga **sênior** de PHP, remota, sem salário, ganha 15 + 20 + 5 = 40 de base
+> + 18 por citar PHP = 58 → enviada. Se as sêniores estiverem vindo demais,
+> suba o `min_score` (ex.: 55).
 
 ---
 
@@ -241,7 +257,7 @@ Tudo em `config/profile.json`:
 | Receber mais vagas | diminua `min_score` (ex.: 40) |
 | Receber só as melhores | aumente `min_score` (ex.: 65) |
 | Buscar outros cargos | edite `target_roles` |
-| Pontuar mais alto em skills | deixe em `skills` só o que é essencial |
+| Mudar a stack principal | `core_skills` (hoje PHP, Laravel, Python) |
 | Mudar faixa salarial | `min_salary` / `max_salary` |
 | Limitar o tempo da busca (padrão 15 min) | `search_budget_minutes` |
 | Destacar outras empresas | `highlight_companies` (ex.: `["Nubank", "iFood"]`) |
