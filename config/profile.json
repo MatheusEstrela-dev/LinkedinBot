@@ -21,9 +21,11 @@
   ],
   "target_roles": [
     "PYTHON",
-    "Desenvolvedor PHP Laravel",
+    "Laravel",
+    "Desenvolvedor PHP",
     "Full Stack Developer"
   ],
+  "core_skills": ["PHP", "Laravel", "Python"],
   "seniority": "pleno",
   "location": "Belo Horizonte",
   "accept_remote": true,
