@@ -8,7 +8,7 @@ Tudo o que é configurável fica em [`config/profile.json`](config/profile.json)
 ## 1. Fluxo geral
 
 ```
-GitHub Actions (9h07, 15h07, 21h07 de Brasília)
+cron-job.org (9h, 12h, 15h, 18h, 21h) + reserva do GitHub (9h07…21h07)
         │
         ▼
 main.py ──► scraper.py ──► busca vagas no LinkedIn

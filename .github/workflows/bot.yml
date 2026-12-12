@@ -2,11 +2,19 @@ name: LinkedIn Job Bot
 
 on:
   schedule:
-    # 9h07, 15h07 e 21h07 de Brasília (12h07, 18h07 e 0h07 UTC) todo dia.
+    # Reserva do cron-job.org: 9h07, 12h07, 15h07, 18h07 e 21h07 de Brasília
+    # (12h07, 15h07, 18h07, 21h07 e 0h07 UTC) todo dia.
     # Minuto 7 em vez de 0: no início da hora o GitHub fica sobrecarregado e pode
     # atrasar muito ou até pular execuções agendadas.
-    - cron: '7 0,12,18 * * *'
+    - cron: '7 0,12,15,18,21 * * *'
   workflow_dispatch:           # permite rodar manualmente pelo GitHub
+
+# Uma execução por vez: se uma reserva atrasada do GitHub cair junto com a do
+# cron-job.org, a segunda espera a primeira terminar (e já encontra as vagas
+# dela no banco), em vez de rodarem juntas e mandarem vagas em dobro.
+concurrency:
+  group: linkedin-bot
+  cancel-in-progress: false
 
 permissions:
   contents: read
