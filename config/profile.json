@@ -32,13 +32,15 @@
   "min_salary": 5000,
   "max_salary": 9000,
   "min_score": 45,
-  "highlight_companies": ["Nubank"],
+  "highlight_companies": ["Nubank", "Sydle"],
   "github_repos": [
     {"repo": "backend-br/vagas", "label": "verificada"},
     {"repo": "phpdevbr/vagas"},
     {"repo": "pydevbr/vagas"}
   ],
   "gupy_terms": ["laravel", "php", "python", "full stack", "back-end"],
+  "geekhunter_pages": 3,
+  "vagasdeprogramador": true,
   "programathor_paths": ["/jobs", "/jobs/page/2", "/jobs-php", "/jobs-laravel", "/jobs-python"],
   "international": {
     "enabled": true,
