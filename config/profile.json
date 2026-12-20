@@ -42,6 +42,7 @@
   "geekhunter_pages": 3,
   "vagasdeprogramador": true,
   "wouerner_sites": ["vagasphp", "vagaspython"],
+  "larajobs": true,
   "programathor_paths": ["/jobs", "/jobs/page/2", "/jobs-php", "/jobs-laravel", "/jobs-python"],
   "international": {
     "enabled": true,

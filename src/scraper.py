@@ -138,7 +138,7 @@ def fetch_jobs(profile: dict) -> list[dict]:
 
 def _fetch_communities(profile: dict, seen_ids: set) -> list[dict]:
     """Vagas de fora do LinkedIn: repositórios no GitHub, ProgramaThor, Gupy, GeekHunter e Vagas de Programador."""
-    from . import geekhunter, github_jobs, gupy, programathor, vagasdeprogramador, wouerner
+    from . import geekhunter, github_jobs, gupy, larajobs, programathor, vagasdeprogramador, wouerner
 
     batches = [github_jobs.fetch(src["repo"], src.get("label"))
                for src in profile.get("github_repos", [])]
@@ -152,6 +152,8 @@ def _fetch_communities(profile: dict, seen_ids: set) -> list[dict]:
         batches.append(vagasdeprogramador.fetch())
     if profile.get("wouerner_sites"):
         batches.append(wouerner.fetch(profile["wouerner_sites"]))
+    if profile.get("larajobs"):
+        batches.append(larajobs.fetch())
 
     found: list[dict] = []
     for batch in batches:
