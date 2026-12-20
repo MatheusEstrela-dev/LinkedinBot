@@ -14,7 +14,8 @@ cron-job.org (9h, 12h, 15h, 18h, 21h) + reserva do GitHub (9h07…21h07)
 main.py ──► scraper.py ──► busca vagas no LinkedIn
         │                    ├─ API pública do LinkedIn (guest_scraper.py) — sem login
         │                    ├─ busca dedicada às empresas em destaque (Nubank, Sydle)
-        │                    ├─ comunidades: GitHub, ProgramaThor, Gupy, GeekHunter, Vagas de Programador
+        │                    ├─ comunidades: GitHub, ProgramaThor, Gupy, GeekHunter, Vagas de Programador,
+        │                    │   agregadores vagasphp/vagaspython (Catho, Remotar, Coodesh, Nerdin…)
         │                    └─ busca internacional (se "international.enabled")
         ▼
    para cada vaga:
@@ -73,6 +74,7 @@ mostra a origem na mensagem (**📌 Fonte: …**).
 | **ProgramaThor** | Listagem pública do site: cada card já traz empresa, local, salário, nível, regime e tecnologias | `programathor_paths` (hoje `/jobs`, `/jobs/page/2`, `/jobs-php`, `/jobs-laravel`, `/jobs-python`) |
 | **GeekHunter** | Listagem `/pt/vagas` (liberada no robots.txt): as vagas vêm embutidas no HTML com título, nível, modalidade, regime/salário, skills e cidade. Lê até 3 páginas, só vagas dos últimos 7 dias | `geekhunter_pages` (hoje 3) |
 | **Vagas de Programador** (Vagas PJ) | Arquivo Markdown com todas as vagas abertas, feito para leitura automática (`llms-full.txt`). Todas são **PJ** | `vagasdeprogramador` (`true`/`false`) |
+| **Agregadores vagasphp / vagaspython** (wouerner.dev) | API JSON pública de um projeto aberto que já coleta de ~12 fontes (Gupy, Sólides, **Catho**, **Remotar**, **Coodesh**, **Nerdin**, **Recrutei**, **UpVagas**, **InHire**, ProgramaThor, GitHub, LinkedIn) e filtra só vagas de desenvolvimento PHP / Python. Janela de 72 h, campos já normalizados (modalidade, nível, CLT/PJ, stack, salário, link original). Vagas do LinkedIn, Gupy e ProgramaThor usam o mesmo id das buscas próprias do bot, para não chegarem em dobro | `wouerner_sites` (hoje `vagasphp`, `vagaspython`) |
 | **Gupy** | Busca pública do portal (`portal.gupy.io/api/job-search/jobs`), por termo: vagas publicadas nos últimos **30 dias**, com descrição completa, cidade, modalidade (remoto/híbrido/presencial) e regime (CLT/PJ). Ignora "banco de talentos". A empresa vem do endereço da vaga (`onfly.gupy.io` → Onfly) | `gupy_terms` (hoje `laravel`, `php`, `python`, `full stack`, `back-end`) |
 
 > O nível vindo da fonte (ex.: label `Pleno`) completa o título quando o título
@@ -223,7 +225,9 @@ Valores em outra moeda são **convertidos para real** pela cotação do dia
   buscas no Brasil e antes das internacionais.
 - Cada vaga enviada é salva em `data/jobs.db` e **nunca é reenviada**.
   Conta como a mesma vaga: mesmo ID **ou** mesmo título + empresa (empresas que
-  repostam a vaga em vários países com IDs diferentes).
+  repostam a vaga em vários países com IDs diferentes). Na mesma execução, título
+  igual com um nome de empresa contendo o outro ("Onfly" × "Novas oportunidades na
+  Onfly!") também conta como repetida — é a mesma vaga vinda de duas fontes.
   O banco é mantido entre execuções pelo cache do GitHub Actions.
 - Vagas abaixo do corte **não** são salvas (são reavaliadas na próxima busca,
   mas o score tende a ser o mesmo).

@@ -41,13 +41,20 @@ def run_pipeline():
 
     notified = 0
     seen_titles: set[tuple[str, str]] = set()
+    companies_by_title: dict[str, list[str]] = {}
     for job in jobs:
         job_id = job.get("id")
         # Mesma vaga repostada com outro ID (ex.: uma por país) conta como repetida.
         title_key = (job["title"].strip().lower(), job["company"].strip().lower())
         if not job_id or title_key in seen_titles or database.seen(job_id, *title_key):
             continue
+        # Mesma vaga em duas fontes com o nome da empresa escrito diferente
+        # ("Onfly" x "Novas oportunidades na Onfly!"): título igual e um nome contém o outro.
+        if any(c and (c in title_key[1] or title_key[1] in c)
+               for c in companies_by_title.get(title_key[0], [])):
+            continue
         seen_titles.add(title_key)
+        companies_by_title.setdefault(title_key[0], []).append(title_key[1])
 
         total, breakdown = matcher.score(job, profile)
         # Empresas em destaque são sempre enviadas, mesmo abaixo do score mínimo.
