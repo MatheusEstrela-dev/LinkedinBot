@@ -76,11 +76,14 @@ def extract_salary(text: str) -> dict | None:
                 continue
             if lo < 100 and period != "hora":
                 continue
+            # R$ 200 "por mês" é benefício (VR, auxílio), não salário.
+            if currency == "BRL" and period in (None, "mês") and hi < 1000:
+                continue
             return {"lo": lo, "hi": hi, "currency": currency, "period": period}
     return None
 
 
-_rates: dict[str, float] = {"BRL": 1.0}
+_rates: dict[str, float | None] = {"BRL": 1.0}
 
 
 def _rate_to_brl(currency: str) -> float | None:
@@ -100,6 +103,7 @@ def _rate_to_brl(currency: str) -> float | None:
                 return _rates[currency]
         except Exception as exc:
             logger.warning("Cotação %s→BRL indisponível em %s: %s", currency, url, exc)
+    _rates[currency] = None  # não tenta de novo a cada vaga nesta execução
     return None
 
 

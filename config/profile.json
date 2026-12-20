@@ -41,6 +41,7 @@
   "gupy_terms": ["laravel", "php", "python", "full stack", "back-end"],
   "geekhunter_pages": 3,
   "vagasdeprogramador": true,
+  "wouerner_sites": ["vagasphp", "vagaspython"],
   "programathor_paths": ["/jobs", "/jobs/page/2", "/jobs-php", "/jobs-laravel", "/jobs-python"],
   "international": {
     "enabled": true,
