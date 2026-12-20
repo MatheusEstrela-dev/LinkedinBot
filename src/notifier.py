@@ -55,6 +55,7 @@ def _build_message(job: dict, score: int, breakdown: dict) -> str:
         f"💼 {_esc(job['title'])} — {_esc(job['company'])}\n"
         f"{remote_tag}{contract_txt}{salary_txt}\n"
         f"🔗 [Ver vaga]({job['link']})"
+        f"{chr(10) + '📌 Fonte: ' + _esc(job['source']) if job.get('source') else ''}"
         f"{skills_txt}"
     )
 
