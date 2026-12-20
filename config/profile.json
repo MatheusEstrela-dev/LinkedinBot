@@ -33,6 +33,12 @@
   "max_salary": 9000,
   "min_score": 45,
   "highlight_companies": ["Nubank"],
+  "github_repos": [
+    {"repo": "backend-br/vagas", "label": "verificada"},
+    {"repo": "phpdevbr/vagas"},
+    {"repo": "pydevbr/vagas"}
+  ],
+  "programathor_paths": ["/jobs", "/jobs/page/2", "/jobs-php", "/jobs-laravel", "/jobs-python"],
   "international": {
     "enabled": true,
     "roles": ["Python Developer", "Laravel Developer", "Full Stack Developer"],

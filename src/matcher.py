@@ -34,6 +34,17 @@ def score(job: dict, profile: dict) -> tuple[int, dict]:
         total = min(total, 40)
     breakdown["off_stack"] = off_stack
 
+    # Presencial/híbrida em outra cidade: no máximo 40. Só quando a vaga DIZ que é
+    # presencial/híbrida: no LinkedIn, vaga remota às vezes vem com a cidade da
+    # empresa no local e sem a palavra "remoto".
+    on_site_text = " ".join(job.get(k) or "" for k in ("location", "title", "description")).lower()
+    says_on_site = re.search(r"presencial|h[íi]brid|hybrid|on-?site", on_site_text) is not None
+    out_of_region = (not job.get("remote") and location_score == 0 and says_on_site
+                     and bool(profile.get("location")))
+    if out_of_region:
+        total = min(total, 40)
+    breakdown["out_of_region"] = out_of_region
+
     breakdown["skills_score"]    = skills_score
     breakdown["seniority_score"] = seniority_score
     breakdown["location_score"]  = location_score
@@ -90,7 +101,8 @@ def _score_seniority(job: dict, profile: dict) -> int:
     title = (job.get("title") or "").lower()
     target = profile.get("seniority", "pleno")
 
-    detected = _detect_seniority(title)
+    # Fontes com nível estruturado (label "Pleno" no GitHub, etc.) completam o título.
+    detected = _detect_seniority(title) or _detect_seniority((job.get("level") or "").lower())
     if detected is None:
         return 15  # não dá pra saber — neutro
 

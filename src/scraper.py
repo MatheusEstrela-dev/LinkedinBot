@@ -126,12 +126,37 @@ def fetch_jobs(profile: dict) -> list[dict]:
     for company in profile.get("highlight_companies", []):
         results.extend(_fetch_company(company, seen_ids))
 
+    results.extend(_fetch_communities(profile, seen_ids))
+
     intl = profile.get("international") or {}
     if intl.get("enabled"):
         results.extend(_fetch_international(intl, profile, exp_filters, {j["id"] for j in results}))
 
     logger.info("Scraper encontrou %d vagas no total", len(results))
     return results
+
+
+def _fetch_communities(profile: dict, seen_ids: set) -> list[dict]:
+    """Vagas de fora do LinkedIn: repositórios de vagas no GitHub e sites de vagas."""
+    from . import github_jobs, programathor
+
+    batches = [github_jobs.fetch(src["repo"], src.get("label"))
+               for src in profile.get("github_repos", [])]
+    if profile.get("programathor_paths"):
+        batches.append(programathor.fetch(profile["programathor_paths"]))
+
+    found: list[dict] = []
+    for batch in batches:
+        for job in batch:
+            if job["id"] in seen_ids:
+                continue
+            seen_ids.add(job["id"])
+            _add_compensation(job)
+            job["remote"] = job["remote"] or _is_remote(
+                f"{job['title']} {job['location']}", job["description"])
+            found.append(job)
+    logger.info("Comunidades: %d vagas", len(found))
+    return found
 
 
 def _fetch_company(company: str, seen_ids: set) -> list[dict]:

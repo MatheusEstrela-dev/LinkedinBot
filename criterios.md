@@ -14,6 +14,7 @@ cron-job.org (9h, 12h, 15h, 18h, 21h) + reserva do GitHub (9h07…21h07)
 main.py ──► scraper.py ──► busca vagas no LinkedIn
         │                    ├─ API pública do LinkedIn (guest_scraper.py) — sem login
         │                    ├─ busca dedicada às empresas em destaque (Nubank)
+        │                    ├─ comunidades: repositórios de vagas no GitHub + ProgramaThor
         │                    └─ busca internacional (se "international.enabled")
         ▼
    para cada vaga:
@@ -60,6 +61,19 @@ Mapeamento de senioridade (filtro do LinkedIn):
 | `junior` | Estágio + Assistente/Júnior |
 | `pleno` | Pleno-sênior |
 | `senior` | Pleno-sênior + Diretor |
+
+### Vagas de comunidades (fora do LinkedIn)
+
+Rodam depois das buscas no LinkedIn e antes das internacionais. Cada vaga
+mostra a origem na mensagem (**📌 Fonte: …**).
+
+| Fonte | Como é lida | Configuração |
+|---|---|---|
+| **Repositórios de vagas no GitHub** — `backend-br/vagas` (só as com label `verificada`), `phpdevbr/vagas`, `pydevbr/vagas` | API pública do GitHub: issues abertas criadas nos últimos 7 dias. Os labels (nível, CLT/PJ, Remoto, PHP, Laravel…) e as seções do formulário (faixa salarial, localização) viram os campos da vaga | `github_repos` |
+| **ProgramaThor** | Listagem pública do site: cada card já traz empresa, local, salário, nível, regime e tecnologias | `programathor_paths` (hoje `/jobs`, `/jobs/page/2`, `/jobs-php`, `/jobs-laravel`, `/jobs-python`) |
+
+> O nível vindo da fonte (ex.: label `Pleno`) completa o título quando o título
+> não diz o nível. O **Laravagas** ficou de fora: o domínio não existe mais.
 
 ### Vagas internacionais
 
@@ -116,6 +130,10 @@ são a sua stack principal e valem mais:
 | Linux | Ubuntu |
 
 Ex.: "Laravel, Livewire, PostgreSQL, Docker, Git" → PHP + Laravel (25) + 3 demais (9) = **34**.
+
+> 📍 **Fora da região:** vaga que diz ser **presencial ou híbrida** em outra cidade
+> (não BH) fica limitada a **40**. Só vale quando a vaga diz isso explicitamente,
+> porque no LinkedIn vaga remota às vezes vem com a cidade da empresa no local.
 
 > 🚫 **Fora da stack:** se a vaga tem descrição e **não cita nenhuma core skill**
 > (ex.: .NET, Java), o score total fica limitado a **40** — abaixo do corte —
@@ -230,6 +248,7 @@ Valores em outra moeda são **convertidos para real** pela cotação do dia
 📝 Contrato: PJ                   (CLT, PJ, CLT ou PJ, Freelance, Estágio… ou "Não informado")
 💰 US$ 4.000 – 5.000/mês (≈ R$ 21.600 – 27.000/mês)   (só aparece se a vaga informar)
 🔗 Ver vaga
+📌 Fonte: backend-br/vagas        (só para vagas de fora do LinkedIn)
 ✅ Skills… / ❌ Faltando…
 ```
 
@@ -261,6 +280,8 @@ Tudo em `config/profile.json`:
 | Mudar faixa salarial | `min_salary` / `max_salary` |
 | Limitar o tempo da busca (padrão 15 min) | `search_budget_minutes` |
 | Destacar outras empresas | `highlight_companies` (ex.: `["Nubank", "iFood"]`) |
+| Mudar os repositórios de vagas do GitHub | `github_repos` (ex.: `{"repo": "nodejsdevbr/vagas"}`) |
+| Mudar as listagens do ProgramaThor | `programathor_paths` |
 | Desligar vagas internacionais | `"international": { "enabled": false }` |
 | Mudar países/regiões internacionais | `international.locations` (ex.: `"United States"`, `"European Union"`) |
 

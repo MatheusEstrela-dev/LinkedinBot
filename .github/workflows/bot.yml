@@ -62,6 +62,8 @@ jobs:
           LI_PASSWORD:       ${{ secrets.LI_PASSWORD }}
           LI_AT_COOKIE:      ${{ secrets.LI_AT_COOKIE }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Leitura das issues de repositórios de vagas (backend-br/vagas etc.).
+          GITHUB_TOKEN:      ${{ github.token }}
         run: uv run python main.py --once
 
       # Persiste o banco atualizado para o próximo run (mesmo se o bot falhar).
