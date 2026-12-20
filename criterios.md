@@ -75,6 +75,7 @@ mostra a origem na mensagem (**📌 Fonte: …**).
 | **GeekHunter** | Listagem `/pt/vagas` (liberada no robots.txt): as vagas vêm embutidas no HTML com título, nível, modalidade, regime/salário, skills e cidade. Lê até 3 páginas, só vagas dos últimos 7 dias | `geekhunter_pages` (hoje 3) |
 | **Vagas de Programador** (Vagas PJ) | Arquivo Markdown com todas as vagas abertas, feito para leitura automática (`llms-full.txt`). Todas são **PJ** | `vagasdeprogramador` (`true`/`false`) |
 | **Agregadores vagasphp / vagaspython** (wouerner.dev) | API JSON pública de um projeto aberto que já coleta de ~12 fontes (Gupy, Sólides, **Catho**, **Remotar**, **Coodesh**, **Nerdin**, **Recrutei**, **UpVagas**, **InHire**, ProgramaThor, GitHub, LinkedIn) e filtra só vagas de desenvolvimento PHP / Python. Janela de 72 h, campos já normalizados (modalidade, nível, CLT/PJ, stack, salário, link original). Vagas do LinkedIn, Gupy e ProgramaThor usam o mesmo id das buscas próprias do bot, para não chegarem em dobro | `wouerner_sites` (hoje `vagasphp`, `vagaspython`) |
+| **LaraJobs** (quadro oficial de vagas de Laravel) | Não tem RSS (as rotas de feed respondem 404). Lê a lista da página inicial (permitida no robots.txt) e mantém só vagas **no Brasil** ou **remotas abertas a Brasil / América Latina / mundo** (ou a 20+ países), dos últimos 7 dias. Vagas fora do Brasil saem como internacionais | `larajobs` (`true`/`false`) |
 | **Gupy** | Busca pública do portal (`portal.gupy.io/api/job-search/jobs`), por termo: vagas publicadas nos últimos **30 dias**, com descrição completa, cidade, modalidade (remoto/híbrido/presencial) e regime (CLT/PJ). Ignora "banco de talentos". A empresa vem do endereço da vaga (`onfly.gupy.io` → Onfly) | `gupy_terms` (hoje `laravel`, `php`, `python`, `full stack`, `back-end`) |
 
 > O nível vindo da fonte (ex.: label `Pleno`) completa o título quando o título
@@ -88,6 +89,7 @@ mostra a origem na mensagem (**📌 Fonte: …**).
 > | Site | Motivo |
 > |---|---|
 > | Laravagas | o domínio não existe mais |
+> | LaraJobs (RSS) | o feed não existe mais — a lista da página inicial é lida no lugar |
 > | Indeed, Glassdoor | sem API pública e com bloqueio anti-bot |
 > | Jobbol | site inteiro atrás de verificação de navegador (Cloudflare) — mas as vagas dela chegam pelo LinkedIn |
 > | Remote Rocketship | API de vagas reais só para assinantes pagos; o site fica atrás da Cloudflare |
