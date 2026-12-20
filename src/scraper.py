@@ -137,13 +137,15 @@ def fetch_jobs(profile: dict) -> list[dict]:
 
 
 def _fetch_communities(profile: dict, seen_ids: set) -> list[dict]:
-    """Vagas de fora do LinkedIn: repositórios de vagas no GitHub e sites de vagas."""
-    from . import github_jobs, programathor
+    """Vagas de fora do LinkedIn: repositórios de vagas no GitHub, ProgramaThor e Gupy."""
+    from . import github_jobs, gupy, programathor
 
     batches = [github_jobs.fetch(src["repo"], src.get("label"))
                for src in profile.get("github_repos", [])]
     if profile.get("programathor_paths"):
         batches.append(programathor.fetch(profile["programathor_paths"]))
+    if profile.get("gupy_terms"):
+        batches.append(gupy.fetch(profile["gupy_terms"]))
 
     found: list[dict] = []
     for batch in batches:
@@ -212,7 +214,14 @@ def _add_compensation(job: dict) -> None:
     job["salary"] = (compensation.extract_salary(job.get("salary_text", ""))
                      or compensation.extract_salary(text))
     job["salary_brl"] = compensation.monthly_brl(job["salary"])
-    job["contract"] = compensation.detect_contract(text, job.get("employment_type", ""))
+    # Regime informado pela própria fonte (Gupy, ProgramaThor, labels do GitHub)
+    # vale mais que palavras soltas na descrição. "Full-time" (LinkedIn) não diz
+    # CLT/PJ, então nesse caso continua valendo a detecção pelo texto.
+    informed = (job.get("employment_type") or "").strip()
+    if re.search(r"\b(CLT|PJ)\b", informed) or informed in compensation.STRUCTURED_CONTRACTS:
+        job["contract"] = informed
+    else:
+        job["contract"] = compensation.detect_contract(text, informed)
 
 
 _LANG_WORDS = {

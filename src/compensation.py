@@ -151,6 +151,10 @@ _CONTRACTS = (
     ("Estágio",   r"\best[áa]gio\b|\binternship\b"),
     ("Cooperado", r"\bcooperad[oa]\b"),
 )
+# Regimes que fontes estruturadas já entregam prontos (Gupy, ProgramaThor, GitHub).
+STRUCTURED_CONTRACTS = {"Estágio", "Temporário", "Freelance", "Autônomo", "Trainee",
+                        "Jovem aprendiz", "Cooperado"}
+
 _EMPLOYMENT_TYPES = {
     "contract": "PJ", "contrato": "PJ",
     "temporary": "Temporário", "temporário": "Temporário",

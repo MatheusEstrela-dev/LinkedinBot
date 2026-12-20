@@ -14,7 +14,7 @@ cron-job.org (9h, 12h, 15h, 18h, 21h) + reserva do GitHub (9h07…21h07)
 main.py ──► scraper.py ──► busca vagas no LinkedIn
         │                    ├─ API pública do LinkedIn (guest_scraper.py) — sem login
         │                    ├─ busca dedicada às empresas em destaque (Nubank)
-        │                    ├─ comunidades: repositórios de vagas no GitHub + ProgramaThor
+        │                    ├─ comunidades: repositórios de vagas no GitHub + ProgramaThor + Gupy
         │                    └─ busca internacional (se "international.enabled")
         ▼
    para cada vaga:
@@ -71,9 +71,13 @@ mostra a origem na mensagem (**📌 Fonte: …**).
 |---|---|---|
 | **Repositórios de vagas no GitHub** — `backend-br/vagas` (só as com label `verificada`), `phpdevbr/vagas`, `pydevbr/vagas` | API pública do GitHub: issues abertas criadas nos últimos 7 dias. Os labels (nível, CLT/PJ, Remoto, PHP, Laravel…) e as seções do formulário (faixa salarial, localização) viram os campos da vaga | `github_repos` |
 | **ProgramaThor** | Listagem pública do site: cada card já traz empresa, local, salário, nível, regime e tecnologias | `programathor_paths` (hoje `/jobs`, `/jobs/page/2`, `/jobs-php`, `/jobs-laravel`, `/jobs-python`) |
+| **Gupy** | Busca pública do portal (`portal.gupy.io/api/job-search/jobs`), por termo: vagas publicadas nos últimos **30 dias**, com descrição completa, cidade, modalidade (remoto/híbrido/presencial) e regime (CLT/PJ). Ignora "banco de talentos". A empresa vem do endereço da vaga (`onfly.gupy.io` → Onfly) | `gupy_terms` (hoje `laravel`, `php`, `python`, `full stack`, `back-end`) |
 
 > O nível vindo da fonte (ex.: label `Pleno`) completa o título quando o título
-> não diz o nível. O **Laravagas** ficou de fora: o domínio não existe mais.
+> não diz o nível. O **regime informado pela fonte** (CLT/PJ da Gupy, do
+> ProgramaThor ou dos labels do GitHub) vale mais que palavras na descrição.
+> A rota da Gupy é interna e sem documentação: a Gupy já trocou de endereço uma
+> vez (out/2026). Se trocar de novo, a busca registra o erro no log e o resto segue. O **Laravagas** ficou de fora: o domínio não existe mais.
 
 ### Vagas internacionais
 
@@ -282,6 +286,7 @@ Tudo em `config/profile.json`:
 | Destacar outras empresas | `highlight_companies` (ex.: `["Nubank", "iFood"]`) |
 | Mudar os repositórios de vagas do GitHub | `github_repos` (ex.: `{"repo": "nodejsdevbr/vagas"}`) |
 | Mudar as listagens do ProgramaThor | `programathor_paths` |
+| Mudar os termos buscados na Gupy | `gupy_terms` |
 | Desligar vagas internacionais | `"international": { "enabled": false }` |
 | Mudar países/regiões internacionais | `international.locations` (ex.: `"United States"`, `"European Union"`) |
 
